@@ -1,3 +1,4 @@
+
 name: Build NEXOS APK
 
 on:
@@ -24,12 +25,30 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Find NEXOS project
+        run: |
+          echo "Repository contents:"
+          ls -la
+          echo "Searching settings.gradle..."
+          find . -name settings.gradle -not -path '*/.gradle/*'
+
       - name: Build NEXOS APK
-        working-directory: ./NEXOS
-        run: gradle assembleDebug
+        run: |
+          PROJECT_DIR=$(find . -name settings.gradle \
+            -not -path '*/.gradle/*' -printf '%h\n' | head -n 1)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: settings.gradle tidak ditemukan!"
+            exit 1
+          fi
+
+          echo "Project found: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NEXOS-debug-apk
-          path: NEXOS/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
+          if-no-files-found: error
